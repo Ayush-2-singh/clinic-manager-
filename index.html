@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic Manager — Patient Records &amp; Staff Attendance</title>
+<meta name="description" content="DocPulse-inspired clinic management software: patient records, daily staff attendance, dashboard & backup. Data stays on your device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CLINIC MANAGER — DocPulse-inspired basic clone
+   Design: dark luxe emerald + gold, glassmorphism
+   Data: localStorage (patient records + staff attendance)
+   ============================================================ */
+:root{
+  --bg:#04130d;
+  --bg2:#071f16;
+  --bg3:#0b2a1e;
+  --card:rgba(255,255,255,.055);
+  --card2:rgba(255,255,255,.09);
+  --line:rgba(255,255,255,.12);
+  --line2:rgba(255,255,255,.2);
+  --txt:#eef8f2;
+  --muted:#9fb8ac;
+  --mint:#6ee7b7;
+  --mint2:#34d399;
+  --green:#0fae6c;
+  --green-d:#0a7a4c;
+  --gold:#f2c069;
+  --gold-d:#d99a2b;
+  --rose:#ff8f9e;
+  --amber:#ffb84d;
+  --r:16px;
+  --sh:0 20px 60px rgba(0,0,0,.45);
+  --font:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font2:"Sora",var(--font);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font);background:var(--bg);color:var(--txt);
+  overflow-x:hidden;line-height:1.55;-webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+::selection{background:var(--mint);color:#03291c}
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--green),var(--green-d));border-radius:99px}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit}
+h1,h2,h3,h4{font-family:var(--font2);line-height:1.2}
+
+/* ---------- ambient bg ---------- */
+.aurora{position:fixed;inset:0;z-index:-2;overflow:hidden;background:radial-gradient(120% 80% at 80% -10%,#0d3b28 0%,transparent 55%),
+  radial-gradient(100% 70% at -10% 30%,#0a2b1f 0%,transparent 50%),var(--bg)}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:drift 22s ease-in-out infinite alternate}
+.blob.b1{width:55vw;height:55vw;background:#0fae6c22;top:-20vw;right:-10vw}
+.blob.b2{width:45vw;height:45vw;background:#f2c06918;bottom:-15vw;left:-12vw;animation-delay:-6s}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(6vw,-4vh) scale(1.15)}}
+#grain{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+
+/* ---------- layout ---------- */
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:250px;flex:0 0 250px;padding:24px 16px;position:sticky;top:0;height:100vh;
+  border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(7,31,22,.7),rgba(4,19,13,.9));
+  backdrop-filter:blur(14px);display:flex;flex-direction:column;z-index:20;
+}
+.logo{display:flex;align-items:center;gap:11px;padding:4px 10px 20px;font-family:var(--font2);font-weight:800;font-size:17px}
+.logo .mark{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;position:relative;
+  background:linear-gradient(145deg,#0fae6c,#0a7a4c);box-shadow:0 8px 24px rgba(15,174,108,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+.logo small{display:block;font-size:9.5px;font-weight:600;letter-spacing:2.4px;color:var(--mint);text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.nav button{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;font-size:15px;font-weight:600;
+  color:var(--muted);transition:.25s;text-align:left;width:100%;
+}
+.nav button .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:16px;flex:0 0 auto;
+  background:var(--card);border:1px solid var(--line);transition:.25s}
+.nav button:hover{color:var(--txt);background:var(--card2);transform:translateX(3px)}
+.nav button.active{color:var(--txt);background:linear-gradient(135deg,rgba(15,174,108,.18),rgba(15,174,108,.05));border:1px solid rgba(110,231,183,.3)}
+.nav button.active .ic{background:linear-gradient(145deg,#0fae6c,#0a7a4c);border-color:transparent}
+.nav button .cnt{margin-left:auto;font-size:11px;font-weight:800;color:var(--gold);background:rgba(242,192,105,.12);padding:3px 9px;border-radius:99px}
+.side-foot{margin-top:auto;padding:14px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.side-foot b{color:var(--mint)}
+.main{flex:1;padding:26px 30px 60px;max-width:1240px;margin:0 auto;width:100%}
+
+/* ---------- topbar ---------- */
+.topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.topbar h1{font-size:26px;font-weight:800;letter-spacing:-.4px}
+.topbar .date-chip{margin-left:auto;display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:99px;
+  background:var(--card);border:1px solid var(--line2);font-size:14px;font-weight:600;color:var(--muted)}
+.topbar .date-chip .dot{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* ---------- cards ---------- */
+.grid{display:grid;gap:16px}
+.grid.stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:24px}
+.stat{border-radius:var(--r);padding:20px 22px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden;transition:.3s}
+.stat:hover{transform:translateY(-4px);border-color:rgba(110,231,183,.35)}
+.stat::after{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--mint),var(--gold));opacity:.7}
+.stat .lbl{font-size:12px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.stat .lbl .em{font-size:15px}
+.stat .n{font-family:var(--font2);font-size:34px;font-weight:800;margin-top:8px;font-variant-numeric:tabular-nums}
+.stat .n small{font-size:15px;color:var(--muted);font-weight:500}
+.stat .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stat.green .n{color:var(--mint)}
+.stat.gold .n{color:var(--gold)}
+.stat.rose .n{color:var(--rose)}
+.stat.amber .n{color:var(--amber)}
+.stat.two-col{display:flex;align-items:center;justify-content:space-between}
+.stat.two-col .n{margin-top:0}
+
+/* ---------- panel ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin-bottom:22px}
+.panel-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.panel-head h2{font-size:19px;font-weight:800;display:flex;align-items:center;gap:10px}
+.panel-head h2 .em{font-size:20px}
+.panel-head p{font-size:13.5px;color:var(--muted);width:100%}
+.panel-head .spacer{flex:1}
+.panel-head .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:14.5px;padding:11px 22px;border-radius:99px;transition:.3s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:linear-gradient(135deg,var(--mint2),var(--green) 55%,var(--green-d));color:#03291c;box-shadow:0 10px 30px rgba(15,174,108,.3)}
+.btn-primary:hover{box-shadow:0 16px 40px rgba(15,174,108,.45)}
+.btn-ghost{background:var(--card2);border:1px solid var(--line2)}
+.btn-ghost:hover{background:var(--card)}
+.btn-gold{background:linear-gradient(135deg,#fbd489,#e8a33d);color:#2a1a02;box-shadow:0 10px 30px rgba(242,192,105,.25)}
+.btn-danger{background:rgba(255,143,158,.14);border:1px solid rgba(255,143,158,.35);color:var(--rose)}
+.btn-danger:hover{background:rgba(255,143,158,.24)}
+.btn-sm{padding:8px 15px;font-size:13px}
+.btn-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:15px;background:var(--card);border:1px solid var(--line);transition:.25s}
+.btn-icon:hover{background:var(--card2);transform:translateY(-2px)}
+.btn-icon.danger:hover{background:rgba(255,143,158,.2);border-color:rgba(255,143,158,.4)}
+.btn-icon.gold:hover{background:rgba(242,192,105,.16);border-color:rgba(242,192,105,.4)}
+
+/* ---------- search / inputs ---------- */
+.search-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.search-box{flex:1;min-width:240px;position:relative}
+.search-box .sic{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:15px;opacity:.7}
+.search-box input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:13px 16px 13px 44px;
+  color:var(--txt);font-size:14.5px;transition:.25s;outline:none}
+.search-box input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(110,231,183,.12)}
+.f-field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.f-field label{font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.4px}
+.f-field input,.f-field select,.f-field textarea{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px 15px;
+  color:var(--txt);font-size:14.5px;transition:.25s;outline:none}
+.f-field input:focus,.f-field select:focus,.f-field textarea:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(110,231,183,.12)}
+.f-field textarea{resize:vertical;min-height:80px}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.f-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+select option{background:#0a2419;color:var(--txt)}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:13px 18px;border-bottom:1px solid var(--line);background:rgba(7,31,22,.5);white-space:nowrap}
+td{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px;vertical-align:middle}
+tbody tr{transition:.2s}
+tbody tr:hover{background:rgba(110,231,183,.05)}
+tbody tr:last-child td{border-bottom:none}
+td .nm{font-weight:700;font-size:15px}
+td .id-sub{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px}
+.chip.green{background:rgba(52,211,153,.14);color:var(--mint)}
+.chip.gold{background:rgba(242,192,105,.14);color:var(--gold)}
+.chip.rose{background:rgba(255,143,158,.14);color:var(--rose)}
+.chip.amber{background:rgba(255,184,77,.14);color:var(--amber)}
+.chip.gray{background:rgba(255,255,255,.08);color:var(--muted)}
+.row-actions{display:flex;gap:7px;justify-content:flex-end}
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty .big{font-size:52px;margin-bottom:12px}
+.empty h3{font-size:18px;color:var(--txt);margin-bottom:6px}
+.empty p{font-size:14px}
+
+/* ---------- attendance ---------- */
+.att-toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.att-toolbar .date-nav{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:99px;padding:5px}
+.date-nav button{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;transition:.2s}
+.date-nav button:hover{background:var(--card)}
+.date-nav .dlabel{font-weight:700;font-size:14.5px;padding:0 10px;min-width:150px;text-align:center;font-variant-numeric:tabular-nums}
+.date-nav .dlabel small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.staff-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;transition:.3s;position:relative}
+.staff-card:hover{border-color:rgba(110,231,183,.35)}
+.staff-card .top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.staff-card .av{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:22px;flex:0 0 auto;
+  background:linear-gradient(145deg,rgba(110,231,183,.2),rgba(242,192,105,.15));border:2px solid rgba(110,231,183,.35)}
+.staff-card .who b{font-size:16px;display:block}
+.staff-card .who span{font-size:12.5px;color:var(--muted)}
+.staff-card .who span b{display:inline;font-size:12.5px;color:var(--gold)}
+.pa-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pa-btn{padding:11px 6px;border-radius:12px;font-size:13.5px;font-weight:800;border:1px solid var(--line);background:var(--card2);transition:.2s;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pa-btn small{font-size:10.5px;font-weight:600;opacity:.7}
+.pa-btn:hover{transform:translateY(-2px)}
+.pa-btn.sel-p{background:linear-gradient(135deg,var(--mint2),var(--green-d));color:#03291c;border-color:transparent;box-shadow:0 8px 20px rgba(15,174,108,.3)}
+.pa-btn.sel-a{background:rgba(255,143,158,.22);color:var(--rose);border-color:rgba(255,143,158,.45)}
+.pa-btn.sel-l{background:rgba(242,192,105,.18);color:var(--gold);border-color:rgba(242,192,105,.45)}
+.summary-strip{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.summary-strip .s{display:flex;align-items:center;gap:9px;padding:10px 18px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:700}
+.summary-strip .s .dot{width:10px;height:10px;border-radius:50%}
+.summary-strip .s .dot.p{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.summary-strip .s .dot.a{background:var(--rose)}
+.summary-strip .s .dot.l{background:var(--gold)}
+
+/* month grid */
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.mg-head{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:center;padding:6px 0}
+.mg-cell{aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:var(--card2);border:1px solid var(--line);font-size:12px;font-weight:700;position:relative;transition:.2s}
+.mg-cell.today{border-color:var(--mint);box-shadow:0 0 0 2px rgba(110,231,183,.25)}
+.mg-cell .st{font-size:8px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.mg-cell.st-p .st{color:var(--mint)}
+.mg-cell.st-a .st{color:var(--rose)}
+.mg-cell.st-l .st{color:var(--gold)}
+.mg-cell.st-mix{border-color:rgba(242,192,105,.4)}
+.mg-cell.blank{background:transparent;border-color:transparent}
+.staff-month-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.staff-month-head .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:linear-gradient(145deg,rgba(110,231,183,.2),rgba(242,192,105,.15));border:1px solid rgba(110,231,183,.3)}
+.staff-month-head b{font-size:15px;display:block}
+.staff-month-head small{font-size:12px;color:var(--muted)}
+.staff-month-head .ms{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--muted)}
+.staff-month-head .ms i{font-style:normal;font-weight:800;color:var(--mint)}
+.staff-month-head .ms .a i{color:var(--rose)}
+.staff-month-head .ms .l i{color:var(--gold)}
+
+/* ---------- patient detail ---------- */
+.patient-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.patient-head .av{width:72px;height:72px;border-radius:20px;display:grid;place-items:center;font-size:32px;flex:0 0 auto;
+  background:linear-gradient(145deg,rgba(110,231,183,.2),rgba(242,192,105,.15));border:1px solid rgba(110,231,183,.35)}
+.patient-head .who h2{font-size:22px;font-weight:800}
+.patient-head .who .meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13.5px;margin-top:4px}
+.patient-head .who .meta span{display:flex;align-items:center;gap:6px}
+.patient-head .who .meta .id-sub{color:var(--gold);font-weight:700}
+.visit-item{display:flex;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.06);align-items:flex-start}
+.visit-item:last-child{border-bottom:none}
+.visit-item .vdate{flex:0 0 auto;width:66px;text-align:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 6px}
+.visit-item .vdate b{display:block;font-size:18px;font-family:var(--font2);color:var(--mint)}
+.visit-item .vdate span{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.visit-item .vbody{flex:1}
+.visit-item .vbody h4{font-size:15px;margin-bottom:3px}
+.visit-item .vbody .tx{font-size:13.5px;color:var(--muted)}
+.visit-item .vbody .tx b{color:var(--txt)}
+.visit-item .vfee{flex:0 0 auto;font-family:var(--font2);font-weight:800;color:var(--gold);font-size:16px;margin-left:auto}
+
+/* ---------- modal ---------- */
+#overlay{position:fixed;inset:0;background:rgba(2,10,7,.72);backdrop-filter:blur(6px);z-index:95;opacity:0;visibility:hidden;transition:.35s}
+#overlay.on{opacity:1;visibility:visible}
+#modal{position:fixed;inset:0;z-index:96;display:grid;place-items:center;padding:20px;opacity:0;visibility:hidden;transition:.35s;overflow-y:auto}
+#modal.on{opacity:1;visibility:visible}
+.modal-box{width:min(560px,96vw);max-height:88vh;overflow-y:auto;border-radius:24px;background:linear-gradient(165deg,#0c2b1f,#051810);
+  border:1px solid var(--line2);padding:30px;position:relative;transform:translateY(30px) scale(.96);transition:.4s}
+#modal.on .modal-box{transform:none}
+.modal-x{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:16px;transition:.25s;z-index:2}
+.modal-x:hover{background:var(--rose);color:#2a0206;transform:rotate(90deg)}
+.modal-box h3{font-size:20px;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:10px}
+.modal-box .msub{font-size:13.5px;color:var(--muted);margin-bottom:20px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,120px);z-index:98;background:linear-gradient(135deg,#0c2b1f,#071f16);
+  border:1px solid var(--line2);border-radius:16px;padding:15px 24px;display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:600;
+  box-shadow:var(--sh);transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+#toast.on{transform:translate(-50%,0)}
+#toast .tic{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--mint2),var(--green-d));display:grid;place-items:center;color:#03291c;font-weight:800}
+#toast.warn .tic{background:linear-gradient(135deg,#fbd489,#e8a33d);color:#2a1a02}
+
+/* ---------- backup ---------- */
+.import-zone{border:1.6px dashed rgba(110,231,183,.4);border-radius:18px;padding:40px 24px;text-align:center;transition:.3s;cursor:pointer}
+.import-zone:hover{background:rgba(110,231,183,.05);border-color:var(--mint)}
+.import-zone .big{font-size:44px;margin-bottom:10px}
+.import-zone p{font-size:14px;color:var(--muted)}
+.import-zone p b{color:var(--mint)}
+.backup-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.bcard{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:22px}
+.bcard .ic{font-size:26px;margin-bottom:10px}
+.bcard h4{font-size:16px;margin-bottom:5px}
+.bcard p{font-size:13px;color:var(--muted);margin-bottom:16px}
+.bcard .meta{font-size:12px;color:var(--muted);margin-bottom:14px}
+.bcard .meta b{color:var(--gold)}
+
+/* ---------- mobile ---------- */
+.hamburger{display:none;flex-direction:column;gap:5px;width:44px;height:44px;border-radius:13px;background:var(--card);border:1px solid var(--line);align-items:center;justify-content:center;margin-left:auto}
+.hamburger span{width:20px;height:2px;background:var(--txt);border-radius:2px;transition:.3s}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mobile-top{display:none;align-items:center;gap:12px;padding:16px 20px;position:sticky;top:0;z-index:40;
+  background:rgba(4,19,13,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.mobile-top .logo{margin:0;padding:0}
+@media(max-width:1020px){
+  .sidebar{position:fixed;left:-270px;transition:left .4s cubic-bezier(.3,.7,.2,1);width:270px}
+  .sidebar.open{left:0}
+  .main{padding:20px 18px 60px}
+  .hamburger{display:flex}
+  .mobile-top{display:flex}
+}
+@media(max-width:640px){
+  .f-row,.f-row3{grid-template-columns:1fr}
+  .topbar .date-chip{margin-left:0}
+  .month-grid{grid-template-columns:repeat(7,1fr);gap:4px}
+}
+</style>
+</head>
+<body>
+
+<div class="aurora"><div class="blob b1"></div><div class="blob b2"></div></div>
+<div id="grain"></div>
+
+<div class="mobile-top">
+  <button class="hamburger" id="ham"><span></span><span></span><span></span></button>
+  <div class="logo"><span class="mark">🏥</span><span>Clinic<small>Manager</small></span></div>
+</div>
+
+<div class="app">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo"><span class="mark">🏥</span><span>Clinic<small>Manager</small></span></div>
+    <nav class="nav">
+      <button data-view="dashboard" class="active"><span class="ic">📊</span> Dashboard</button>
+      <button data-view="patients"><span class="ic">🧑‍🤝‍🧑</span> Patients <span class="cnt" id="navPatientCnt">0</span></button>
+      <button data-view="attendance"><span class="ic">📋</span> Attendance <span class="cnt" id="navStaffCnt">0</span></button>
+      <button data-view="backup"><span class="ic">💾</span> Backup</button>
+    </nav>
+    <div class="side-foot">
+      <b id="clinicNameFoot">My Clinic</b><br>
+      Data saved on this device<br>
+      <span style="opacity:.6">DocPulse-inspired clone</span>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard">
+      <div class="topbar">
+        <h1>Dashboard</h1>
+        <button class="hamburger" id="ham2" style="display:none"><span></span><span></span><span></span></button>
+        <div class="date-chip"><span class="dot"></span><span id="todayChip"></span></div>
+      </div>
+      <div class="grid stats">
+        <div class="stat green"><div class="lbl"><span class="em">🧑‍🤝‍🧑</span> Total Patients</div><div class="n" id="stPatients">0</div><div class="sub">Registered in records</div></div>
+        <div class="stat gold"><div class="lbl"><span class="em">👥</span> Staff Members</div><div class="n" id="stStaff">0</div><div class="sub">On attendance register</div></div>
+        <div class="stat amber"><div class="lbl"><span class="em">✅</span> Present Today</div><div class="n" id="stPresent">0</div><div class="sub" id="stPresentSub">0% attendance</div></div>
+        <div class="stat rose"><div class="lbl"><span class="em">❌</span> Absent Today</div><div class="n" id="stAbsent">0</div><div class="sub" id="stAbsentSub">Not marked yet</div></div>
+        <div class="stat two-col"><div class="lbl"><span class="em">🩺</span> Today's Visits</div><div class="n" id="stVisits">0</div></div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1.2fr .8fr;gap:22px">
+        <div class="panel">
+          <div class="panel-head">
+            <h2><span class="em">🕒</span> Attendance — Today</h2>
+            <div class="spacer"></div>
+            <button class="btn btn-ghost btn-sm" data-goto="attendance">Open Register →</button>
+          </div>
+          <div id="dashAtt" class="empty" style="padding:34px 20px"><div class="big">📋</div><h3>No staff yet</h3><p>Add staff in the Attendance tab to start marking daily presence.</p></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2><span class="em">🧑‍🤝‍🧑</span> Recent Patients</h2>
+            <div class="spacer"></div>
+            <button class="btn btn-ghost btn-sm" data-goto="patients">View All →</button>
+          </div>
+          <div id="dashRecent" class="empty" style="padding:34px 20px"><div class="big">🧑‍🤝‍🧑</div><h3>No patients yet</h3><p>Add your first patient from the Patients tab.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PATIENTS -->
+    <section id="view-patients" style="display:none">
+      <div class="topbar">
+        <h1>Patient Records</h1>
+        <div class="date-chip" style="margin-left:auto"><span id="patientCountChip">0 patients</span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2><span class="em">🔍</span> Find a Patient</h2>
+          <p>Search by name, phone or ID — every record is saved on this device.</p>
+          <div class="spacer"></div>
+          <div class="actions">
+            <button class="btn btn-primary" onclick="openPatientModal()">➕ Add Patient</button>
+          </div>
+        </div>
+        <div class="search-row">
+          <div class="search-box"><span class="sic">🔎</span><input id="patientSearch" placeholder="Search name, phone number or ID…" oninput="renderPatients()"></div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>Patient</th><th>Phone</th><th>Age / Gender</th><th>Visits</th><th>Last Visit</th><th style="text-align:right">Actions</th>
+            </tr></thead>
+            <tbody id="patientRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATTENDANCE -->
+    <section id="view-attendance" style="display:none">
+      <div class="topbar">
+        <h1>Staff Attendance</h1>
+        <div class="date-chip" style="margin-left:auto"><span id="attDateChip"></span></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2><span class="em">📅</span> Daily Register</h2>
+          <p>Mark each staff member Present / Absent / Leave for the selected day.</p>
+          <div class="spacer"></div>
+          <div class="actions">
+            <button class="btn btn-ghost btn-sm" onclick="markAllToday('present')">✅ Mark All Present</button>
+            <button class="btn btn-primary btn-sm" onclick="openStaffModal()">➕ Add Staff</button>
+          </div>
+        </div>
+
+        <div class="att-toolbar">
+          <div class="date-nav">
+            <button onclick="shiftDay(-1)">‹</button>
+            <div class="dlabel"><span id="attDateLabel"></span><small id="attDateSub"></small></div>
+            <button onclick="shiftDay(1)">›</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="gotoToday()">📌 Today</button>
+          <div class="summary-strip" id="attSummary"></div>
+        </div>
+
+        <div class="att-grid" id="attGrid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2><span class="em">🗓️</span> Monthly View</h2>
+          <p>Attendance calendar per staff member — pick a staff &amp; month to see the full picture.</p>
+          <div class="spacer"></div>
+          <div class="actions">
+            <select id="monthStaffSel" style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 15px;color:var(--txt);font-size:14px" onchange="renderMonth()"></select>
+            <input type="month" id="monthPick" style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 15px;color:var(--txt);font-size:14px;color-scheme:dark" onchange="renderMonth()">
+          </div>
+        </div>
+        <div id="monthView"></div>
+      </div>
+    </section>
+
+    <!-- BACKUP -->
+    <section id="view-backup" style="display:none">
+      <div class="topbar"><h1>Backup &amp; Data</h1><div class="date-chip" style="margin-left:auto"><span id="backupSize"></span></div></div>
+
+      <div class="grid backup-cards">
+        <div class="bcard">
+          <div class="ic">📤</div>
+          <h4>Export Backup</h4>
+          <p>Download all records (patients + attendance) as a JSON file. Keep it safe — that's your full backup.</p>
+          <div class="meta">Auto-saved: <b id="lastSaved">—</b></div>
+          <button class="btn btn-primary" onclick="exportData()">⬇️ Download Backup</button>
+        </div>
+        <div class="bcard">
+          <div class="ic">📥</div>
+          <h4>Import Backup</h4>
+          <p>Restore from a previously downloaded JSON file. This replaces the current data.</p>
+          <div class="meta">Patients: <b id="metaPatients">0</b> · Staff: <b id="metaStaff">0</b></div>
+          <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">📂 Choose File</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importData(event)">
+        </div>
+        <div class="bcard">
+          <div class="ic">🧪</div>
+          <h4>Load Demo Data</h4>
+          <p>Not sure how to start? Load sample patients &amp; staff so you can explore every feature first.</p>
+          <div class="meta">Sample data — replace anytime</div>
+          <button class="btn btn-gold" onclick="loadDemo()">✨ Load Demo Data</button>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:22px">
+        <div class="panel-head">
+          <h2><span class="em">🗑️</span> Danger Zone</h2>
+          <p>Clear all patients, staff and attendance from this device. Export a backup first!</p>
+        </div>
+        <button class="btn btn-danger" onclick="resetAll()">🗑️ Erase All Data</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- modal -->
+<div id="overlay"></div>
+<div id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div id="toast"><span class="tic">✓</span><span id="toastMsg">Saved</span></div>
+
+<script>
+/* ============================================================
+   DATA LAYER — localStorage
+   ============================================================ */
+const LS_KEY = 'clinicManagerData_v1';
+const todayISO = () => toISO(new Date());
+const toISO = d => {
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+};
+
+const DEFAULT_DATA = {
+  clinic: { name: 'My Clinic', doctor: '' },
+  patients: [],
+  staff: [],
+  attendance: {},   // { "2026-08-15": { "staffId": "present"|"absent"|"leave" } }
+};
+
+let DB = load();
+let currentView = 'dashboard';
+let attDate = new Date();
+let editingPatientId = null;
+let editingStaffId = null;
+
+function load(){
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    const d = JSON.parse(raw);
+    return Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), d);
+  } catch(e){ return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+}
+function save(){
+  localStorage.setItem(LS_KEY, JSON.stringify(DB));
+  document.getElementById('lastSaved').textContent = fmtDateTime(new Date());
+  document.getElementById('backupSize').textContent = (JSON.stringify(DB).length/1024).toFixed(1) + ' KB used';
+  updateMeta();
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function fmtDate(iso){ if(!iso) return '—'; const d = new Date(iso+'T00:00:00'); return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)} ${d.getFullYear()}`; }
+function fmtDateTime(d){ return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtPhone(p){ p = String(p||'').trim(); return p || '—'; }
+
+function toast(msg, warn){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.toggle('warn', !!warn);
+  t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> t.classList.remove('on'), 2600);
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => go(b.dataset.goto)));
+document.getElementById('ham').addEventListener('click', toggleSidebar);
+document.getElementById('ham2').addEventListener('click', toggleSidebar);
+function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); }
+function go(view){
+  currentView = view;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  ['dashboard','patients','attendance','backup'].forEach(v => {
+    document.getElementById('view-'+v).style.display = v === view ? '' : 'none';
+  });
+  document.getElementById('sidebar').classList.remove('open');
+  if (view === 'dashboard') renderDashboard();
+  if (view === 'patients') renderPatients();
+  if (view === 'attendance') renderAttendance();
+  if (view === 'backup') renderBackup();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function renderDashboard(){
+  document.getElementById('todayChip').textContent = DOW[new Date().getDay()] + ', ' + fmtDate(todayISO());
+  document.getElementById('stPatients').textContent = DB.patients.length;
+  document.getElementById('stStaff').textContent = DB.staff.length;
+
+  const t = todayISO();
+  const att = DB.attendance[t] || {};
+  let p=0, a=0, l=0;
+  DB.staff.forEach(s => {
+    const st = att[s.id];
+    if (st === 'present') p++;
+    else if (st === 'absent') a++;
+    else if (st === 'leave') l++;
+  });
+  document.getElementById('stPresent').textContent = p;
+  document.getElementById('stAbsent').textContent = a;
+  const total = DB.staff.length;
+  document.getElementById('stPresentSub').textContent = total ? Math.round(p/total*100) + '% of staff present' : 'No staff added';
+  document.getElementById('stAbsentSub').textContent = a ? `${a} absent · ${l} on leave` : (total ? 'Everyone marked present 🎉' : 'Not marked yet');
+  document.getElementById('stVisits').textContent = DB.patients.reduce((n, pt) => n + (pt.visits||[]).filter(v => v.date === t).length, 0);
+
+  // attendance strip
+  const dashAtt = document.getElementById('dashAtt');
+  if (!DB.staff.length){
+    dashAtt.innerHTML = `<div class="empty" style="padding:34px 20px"><div class="big">📋</div><h3>No staff yet</h3><p>Add staff in the Attendance tab to start marking daily presence.</p></div>`;
+  } else {
+    const rows = DB.staff.map(s => {
+      const st = att[s.id] || 'unmarked';
+      const chip = st === 'present' ? '<span class="chip green">● Present</span>'
+        : st === 'absent' ? '<span class="chip rose">● Absent</span>'
+        : st === 'leave' ? '<span class="chip amber">● Leave</span>'
+        : '<span class="chip gray">○ Not marked</span>';
+      return `<div style="display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <span style="width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(110,231,183,.12);border:1px solid rgba(110,231,183,.25)">${esc((s.name||'?')[0].toUpperCase())}</span>
+        <span style="flex:1"><b style="font-size:14.5px">${esc(s.name)}</b> <span style="display:block;font-size:12px;color:var(--muted)">${esc(s.role||'Staff')}</span></span>
+        ${chip}</div>`;
+    }).join('');
+    dashAtt.innerHTML = rows + `<div style="padding-top:12px;text-align:right"><button class="btn btn-ghost btn-sm" onclick="go('attendance')">Open Full Register →</button></div>`;
+  }
+
+  // recent patients
+  const recent = [...DB.patients].sort((x,y)=> (y.createdAt||0) - (x.createdAt||0)).slice(0,5);
+  const dr = document.getElementById('dashRecent');
+  if (!recent.length){
+    dr.innerHTML = `<div class="empty" style="padding:34px 20px"><div class="big">🧑‍🤝‍🧑</div><h3>No patients yet</h3><p>Add your first patient from the Patients tab.</p></div>`;
+  } else {
+    dr.innerHTML = recent.map(pt => {
+      const last = (pt.visits||[]).slice(-1)[0];
+      return `<div style="display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)">
+        <span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:linear-gradient(145deg,rgba(110,231,183,.18),rgba(242,192,105,.12));border:1px solid rgba(110,231,183,.3)">${esc((pt.name||'?')[0].toUpperCase())}</span>
+        <span style="flex:1"><b style="font-size:14.5px">${esc(pt.name)}</b> <span style="display:block;font-size:12px;color:var(--muted)">${(pt.visits||[]).length} visit${(pt.visits||[]).length===1?'':'s'}</span></span>
+        <span style="font-size:12px;color:var(--muted)">${last ? fmtDate(last.date) : 'New'}</span>
+      </div>`;
+    }).join('') + `<div style="padding-top:12px;text-align:right"><button class="btn btn-ghost btn-sm" onclick="go('patients')">View All →</button></div>`;
+  }
+}
+
+/* ============================================================
+   PATIENTS
+   ============================================================ */
+function renderPatients(){
+  const q = (document.getElementById('patientSearch').value || '').toLowerCase().trim();
+  document.getElementById('patientCountChip').textContent = DB.patients.length + ' patient' + (DB.patients.length===1?'':'s');
+  document.getElementById('navPatientCnt').textContent = DB.patients.length;
+
+  let list = [...DB.patients].sort((x,y)=> (y.createdAt||0)-(x.createdAt||0));
+  if (q){
+    list = list.filter(pt =>
+      (pt.name||'').toLowerCase().includes(q) ||
+      (pt.phone||'').includes(q) ||
+      (pt.id||'').toLowerCase().includes(q)
+    );
+  }
+  const tbody = document.getElementById('patientRows');
+  if (!list.length){
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty"><div class="big">${q ? '🔎' : '🧑‍🤝‍🧑'}</div><h3>${q ? 'No matches found' : 'No patients yet'}</h3><p>${q ? 'Try a different name or phone number.' : 'Click "Add Patient" to create your first record.'}</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(pt => {
+    const visits = pt.visits || [];
+    const last = visits.slice(-1)[0];
+    return `<tr>
+      <td><div class="nm">${esc(pt.name)}</div><div class="id-sub">ID · ${esc(pt.id||'')}</div></td>
+      <td>${fmtPhone(pt.phone)}</td>
+      <td>${esc(pt.age||'—')} / ${esc(pt.gender||'—')}</td>
+      <td><span class="chip ${visits.length?'gold':'gray'}">${visits.length} visit${visits.length===1?'':'s'}</span></td>
+      <td>${last ? fmtDate(last.date) : '<span class="id-sub">No visits</span>'}</td>
+      <td><div class="row-actions">
+        <button class="btn-icon" title="View record" onclick="openPatientDetail('${pt.id}')">👁️</button>
+        <button class="btn-icon" title="Edit" onclick="openPatientModal('${pt.id}')">✏️</button>
+        <button class="btn-icon danger" title="Delete" onclick="deletePatient('${pt.id}')">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openPatientModal(id){
+  const pt = id ? DB.patients.find(p=>p.id===id) : null;
+  editingPatientId = id || null;
+  document.getElementById('modalBox').innerHTML = `
+    <button class="modal-x" onclick="closeModal()">✕</button>
+    <h3>${pt ? '✏️ Edit Patient' : '➕ Add Patient'}</h3>
+    <p class="msub">${pt ? 'Update the details below.' : 'Create a new patient record.'}</p>
+    <div class="f-row">
+      <div class="f-field"><label>Full Name *</label><input id="fName" value="${esc(pt?.name||'')}" placeholder="Ramesh Kumar"></div>
+      <div class="f-field"><label>Phone</label><input id="fPhone" value="${esc(pt?.phone||'')}" placeholder="+91 98XXXXXXXX"></div>
+    </div>
+    <div class="f-row3">
+      <div class="f-field"><label>Age</label><input id="fAge" value="${esc(pt?.age||'')}" placeholder="42"></div>
+      <div class="f-field"><label>Gender</label>
+        <select id="fGender">
+          <option value="">Select…</option>
+          <option value="Male" ${pt?.gender==='Male'?'selected':''}>Male</option>
+          <option value="Female" ${pt?.gender==='Female'?'selected':''}>Female</option>
+          <option value="Other" ${pt?.gender==='Other'?'selected':''}>Other</option>
+        </select>
+      </div>
+      <div class="f-field"><label>Address</label><input id="fAddr" value="${esc(pt?.address||'')}" placeholder="Ward no. 4, Station Road"></div>
+    </div>
+    <div class="f-field"><label>Notes / Complaint</label><textarea id="fNotes" placeholder="Initial complaint, allergies, medicine history…">${esc(pt?.notes||'')}</textarea></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">💾 Save Patient</button>
+    </div>`;
+  openModal();
+  setTimeout(()=>{ const el = document.getElementById('fName'); if (el) el.focus(); }, 80);
+}
+
+function savePatient(){
+  const name = document.getElementById('fName').value.trim();
+  if (!name){ toast('Please enter the patient name', true); return; }
+  const data = {
+    name,
+    phone: document.getElementById('fPhone').value.trim(),
+    age: document.getElementById('fAge').value.trim(),
+    gender: document.getElementById('fGender').value,
+    address: document.getElementById('fAddr').value.trim(),
+    notes: document.getElementById('fNotes').value.trim(),
+  };
+  if (editingPatientId){
+    const pt = DB.patients.find(p=>p.id===editingPatientId);
+    Object.assign(pt, data);
+    toast('Patient updated ✓');
+  } else {
+    DB.patients.push(Object.assign({ id: uid(), createdAt: Date.now(), visits: [] }, data));
+    toast('Patient added ✓');
+  }
+  save(); closeModal();
+  if (currentView === 'patients') renderPatients();
+  else renderDashboard();
+}
+
+function deletePatient(id){
+  const pt = DB.patients.find(p=>p.id===id);
+  if (!pt) return;
+  if (!confirm(`Delete patient "${pt.name}" and all their visit records?`)) return;
+  DB.patients = DB.patients.filter(p=>p.id!==id);
+  save(); renderPatients(); renderDashboard();
+  toast('Patient deleted');
+}
+
+function openPatientDetail(id){
+  const pt = DB.patients.find(p=>p.id===id);
+  if (!pt) return;
+  const visits = [...(pt.visits||[])].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+  const totalFees = visits.reduce((n,v)=> n + (Number(v.fees)||0), 0);
+  document.getElementById('modalBox').innerHTML = `
+    <button class="modal-x" onclick="closeModal()">✕</button>
+    <div class="patient-head">
+      <div class="av">${esc((pt.name||'?')[0].toUpperCase())}</div>
+      <div class="who">
+        <h2>${esc(pt.name)}</h2>
+        <div class="meta">
+          <span>📞 ${fmtPhone(pt.phone)}</span>
+          <span>🎂 ${esc(pt.age||'—')} yrs</span>
+          <span>⚧ ${esc(pt.gender||'—')}</span>
+          <span>📍 ${esc(pt.address||'—')}</span>
+          <span class="id-sub">ID · ${esc(pt.id)}</span>
+        </div>
+      </div>
+    </div>
+    ${pt.notes ? `<div style="background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px;font-size:14px;color:var(--muted)"><b style="color:var(--txt)">📝 Notes: </b>${esc(pt.notes)}</div>` : ''}
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+      <h3 style="font-size:17px">🩺 Visit History</h3>
+      <div class="spacer" style="flex:1"></div>
+      <span class="chip gold">₹${totalFees} total fees</span>
+      <button class="btn btn-primary btn-sm" onclick="openVisitModal('${pt.id}')">➕ Add Visit</button>
+    </div>
+    ${visits.length ? visits.map(v=>`
+      <div class="visit-item">
+        <div class="vdate"><b>${new Date(v.date+'T00:00:00').getDate()}</b><span>${MONTHS[new Date(v.date+'T00:00:00').getMonth()].slice(0,3)}</span></div>
+        <div class="vbody">
+          <h4>${esc(v.complaint||'General consultation')}</h4>
+          <div class="tx">${v.diagnosis ? `<b>Diagnosis:</b> ${esc(v.diagnosis)}<br>` : ''}${v.treatment ? `<b>Treatment:</b> ${esc(v.treatment)}` : ''}</div>
+        </div>
+        <div class="vfee">${v.fees ? '₹'+esc(v.fees) : ''}</div>
+        <button class="btn-icon danger" title="Delete visit" onclick="deleteVisit('${pt.id}','${v.id}')">🗑️</button>
+      </div>`).join('')
+    : `<div class="empty" style="padding:30px 20px"><div class="big">🩺</div><h3>No visits recorded</h3><p>Click "Add Visit" to log a consultation, diagnosis, treatment or fee.</p></div>`}
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+    </div>`;
+  openModal();
+}
+
+function openVisitModal(pid){
+  document.getElementById('modalBox').innerHTML = `
+    <button class="modal-x" onclick="closeModal()">✕</button>
+    <h3>➕ Add Visit</h3>
+    <p class="msub">Log a consultation for ${esc(DB.patients.find(p=>p.id===pid)?.name||'this patient')}.</p>
+    <div class="f-row">
+      <div class="f-field"><label>Date</label><input type="date" id="vDate" value="${todayISO()}"></div>
+      <div class="f-field"><label>Fees (₹)</label><input id="vFees" placeholder="300" inputmode="numeric"></div>
+    </div>
+    <div class="f-field"><label>Complaint / Reason</label><input id="vComplaint" placeholder="Fever, cough since 3 days…"></div>
+    <div class="f-field"><label>Diagnosis</label><input id="vDiagnosis" placeholder="Viral fever"></div>
+    <div class="f-field"><label>Treatment / Medicine</label><textarea id="vTreatment" placeholder="Prescribed medicine, advice…"></textarea></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveVisit('${pid}')">💾 Save Visit</button>
+    </div>`;
+  openModal();
+}
+
+function saveVisit(pid){
+  const date = document.getElementById('vDate').value;
+  if (!date){ toast('Please pick a date', true); return; }
+  const pt = DB.patients.find(p=>p.id===pid);
+  if (!pt) return;
+  pt.visits = pt.visits || [];
+  pt.visits.push({
+    id: uid(),
+    date,
+    complaint: document.getElementById('vComplaint').value.trim(),
+    diagnosis: document.getElementById('vDiagnosis').value.trim(),
+    treatment: document.getElementById('vTreatment').value.trim(),
+    fees: document.getElementById('vFees').value.trim(),
+  });
+  save(); closeModal();
+  toast('Visit saved ✓');
+  if (currentView === 'patients') renderPatients();
+  openPatientDetail(pid);
+}
+
+function deleteVisit(pid, vid){
+  const pt = DB.patients.find(p=>p.id===pid);
+  if (!pt) return;
+  if (!confirm('Delete this visit record?')) return;
+  pt.visits = (pt.visits||[]).filter(v=>v.id!==vid);
+  save(); toast('Visit deleted');
+  if (currentView === 'patients') renderPatients();
+  openPatientDetail(pid);
+}
+
+/* ============================================================
+   ATTENDANCE
+   ============================================================ */
+function renderAttendance(){
+  document.getElementById('navStaffCnt').textContent = DB.staff.length;
+  document.getElementById('attDateChip').textContent = fmtDate(toISO(attDate));
+  const label = document.getElementById('attDateLabel');
+  label.textContent = fmtDate(toISO(attDate));
+  const today = toISO(new Date());
+  document.getElementById('attDateSub').textContent = toISO(attDate) === today ? 'Today · ' + DOW[attDate.getDay()] : DOW[attDate.getDay()];
+
+  // summary
+  const att = DB.attendance[toISO(attDate)] || {};
+  let p=0,a=0,l=0;
+  DB.staff.forEach(s=>{ const st=att[s.id]; if(st==='present')p++; else if(st==='absent')a++; else if(st==='leave')l++; });
+  document.getElementById('attSummary').innerHTML = `
+    <div class="s"><span class="dot p"></span> Present <b style="color:var(--mint)">${p}</b></div>
+    <div class="s"><span class="dot a"></span> Absent <b style="color:var(--rose)">${a}</b></div>
+    <div class="s"><span class="dot l"></span> Leave <b style="color:var(--gold)">${l}</b></div>
+    <div class="s" style="opacity:.8">Total <b>${DB.staff.length}</b></div>`;
+
+  const grid = document.getElementById('attGrid');
+  if (!DB.staff.length){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="big">👥</div><h3>No staff on the register</h3><p>Add your receptionist, nurse or any clinic staff to start marking daily attendance.</p>
+      <div style="margin-top:16px"><button class="btn btn-primary" onclick="openStaffModal()">➕ Add Staff</button></div></div>`;
+    return;
+  }
+  const dISO = toISO(attDate);
+  grid.innerHTML = DB.staff.map(s=>{
+    const st = att[s.id];
+    return `<div class="staff-card">
+      <div class="top">
+        <div class="av">${esc((s.name||'?')[0].toUpperCase())}</div>
+        <div class="who"><b>${esc(s.name)}</b><span>${esc(s.role||'Staff')} <b>· ${esc(s.phone||'no phone')}</b></span></div>
+      </div>
+      <div class="pa-row">
+        <button class="pa-btn ${st==='present'?'sel-p':''}" onclick="setAttendance('${s.id}','present')">✅<small>Present</small></button>
+        <button class="pa-btn ${st==='absent'?'sel-a':''}" onclick="setAttendance('${s.id}','absent')">❌<small>Absent</small></button>
+        <button class="pa-btn ${st==='leave'?'sel-l':''}" onclick="setAttendance('${s.id}','leave')">🏖️<small>Leave</small></button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:space-between;align-items:center">
+        <button class="btn-icon" title="Monthly view" onclick="showMonthFor('${s.id}')">🗓️</button>
+        <button class="btn-icon" title="Edit staff" onclick="openStaffModal('${s.id}')">✏️</button>
+        <button class="btn-icon danger" title="Remove staff" onclick="deleteStaff('${s.id}')">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+  void dISO;
+}
+
+function setAttendance(staffId, status){
+  const d = toISO(attDate);
+  DB.attendance[d] = DB.attendance[d] || {};
+  DB.attendance[d][staffId] = status;
+  save(); renderAttendance(); renderDashboard();
+}
+function shiftDay(n){
+  attDate = new Date(attDate.getFullYear(), attDate.getMonth(), attDate.getDate()+n);
+  renderAttendance();
+}
+function gotoToday(){
+  attDate = new Date();
+  renderAttendance();
+}
+function markAllToday(status){
+  if (!DB.staff.length){ toast('No staff to mark', true); return; }
+  const d = toISO(attDate);
+  DB.attendance[d] = DB.attendance[d] || {};
+  DB.staff.forEach(s => DB.attendance[d][s.id] = status);
+  save(); renderAttendance(); renderDashboard();
+  toast(`All marked ${status} ✓`);
+}
+
+function openStaffModal(id){
+  const st = id ? DB.staff.find(s=>s.id===id) : null;
+  editingStaffId = id || null;
+  document.getElementById('modalBox').innerHTML = `
+    <button class="modal-x" onclick="closeModal()">✕</button>
+    <h3>${st ? '✏️ Edit Staff' : '➕ Add Staff'}</h3>
+    <p class="msub">${st ? 'Update staff details.' : 'Add a clinic staff member to the attendance register.'}</p>
+    <div class="f-row">
+      <div class="f-field"><label>Full Name *</label><input id="sName" value="${esc(st?.name||'')}" placeholder="Priya Sharma"></div>
+      <div class="f-field"><label>Role</label>
+        <select id="sRole">
+          <option value="Staff" ${st?.role==='Staff'?'selected':''}>Staff</option>
+          <option value="Receptionist" ${st?.role==='Receptionist'?'selected':''}>Receptionist</option>
+          <option value="Nurse" ${st?.role==='Nurse'?'selected':''}>Nurse</option>
+          <option value="Doctor" ${st?.role==='Doctor'?'selected':''}>Doctor</option>
+          <option value="Pharmacist" ${st?.role==='Pharmacist'?'selected':''}>Pharmacist</option>
+          <option value="Other" ${st?.role==='Other'?'selected':''}>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="f-field"><label>Phone</label><input id="sPhone" value="${esc(st?.phone||'')}" placeholder="+91 98XXXXXXXX"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()">💾 Save Staff</button>
+    </div>`;
+  openModal();
+  setTimeout(()=>{ const el = document.getElementById('sName'); if (el) el.focus(); }, 80);
+}
+function saveStaff(){
+  const name = document.getElementById('sName').value.trim();
+  if (!name){ toast('Please enter staff name', true); return; }
+  const data = { name, role: document.getElementById('sRole').value, phone: document.getElementById('sPhone').value.trim() };
+  if (editingStaffId){
+    Object.assign(DB.staff.find(s=>s.id===editingStaffId), data);
+    toast('Staff updated ✓');
+  } else {
+    DB.staff.push(Object.assign({ id: uid() }, data));
+    toast('Staff added ✓');
+  }
+  save(); closeModal(); renderAttendance(); renderDashboard();
+}
+function deleteStaff(id){
+  const st = DB.staff.find(s=>s.id===id);
+  if (!st) return;
+  if (!confirm(`Remove "${st.name}" from the attendance register? Their attendance history will be deleted too.`)) return;
+  DB.staff = DB.staff.filter(s=>s.id!==id);
+  Object.keys(DB.attendance).forEach(d => delete DB.attendance[d][id]);
+  save(); renderAttendance(); renderDashboard();
+  toast('Staff removed');
+}
+
+/* ---------- monthly view ---------- */
+function monthSel(){
+  const sel = document.getElementById('monthStaffSel');
+  sel.innerHTML = `<option value="__all__">👥 All Staff (summary)</option>` +
+    DB.staff.map(s => `<option value="${s.id}">${esc(s.name)} — ${esc(s.role||'Staff')}</option>`).join('');
+}
+function renderMonth(){
+  const sel = document.getElementById('monthStaffSel');
+  const staffId = sel.value;
+  const m = document.getElementById('monthPick').value; // "2026-08"
+  const [yy, mm] = (m || todayISO().slice(0,7)).split('-').map(Number);
+  const first = new Date(yy, mm-1, 1);
+  const daysInMonth = new Date(yy, mm, 0).getDate();
+  const startDow = first.getDay();
+
+  const dayStatus = (dateISO) => {
+    const att = DB.attendance[dateISO] || {};
+    if (staffId === '__all__'){
+      if (!DB.staff.length) return null;
+      const sts = DB.staff.map(s=>att[s.id]).filter(Boolean);
+      if (!sts.length) return null;
+      const p = sts.filter(x=>x==='present').length;
+      const a = sts.filter(x=>x==='absent').length;
+      const l = sts.filter(x=>x==='leave').length;
+      const total = sts.length;
+      if (p === total) return 'present';
+      if (a === total) return 'absent';
+      if (l === total) return 'leave';
+      return 'mix';
+    }
+    return att[staffId] || null;
+  };
+
+  // build grid
+  let cells = `<div class="mg-head">Sun</div><div class="mg-head">Mon</div><div class="mg-head">Tue</div><div class="mg-head">Wed</div><div class="mg-head">Thu</div><div class="mg-head">Fri</div><div class="mg-head">Sat</div>`;
+  for (let i=0;i<startDow;i++) cells += `<div class="mg-cell blank"></div>`;
+  let p=0,a=0,l=0,mix=0;
+  for (let d=1; d<=daysInMonth; d++){
+    const iso = `${yy}-${String(mm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const st = dayStatus(iso);
+    if (st==='present') p++; else if (st==='absent') a++; else if (st==='leave') l++; else if (st==='mix') mix++;
+    const cls = st ? 'st-'+st : '';
+    const isToday = iso === todayISO();
+    cells += `<div class="mg-cell ${cls} ${isToday?'today':''}" title="${fmtDate(iso)} — ${st ? st.charAt(0).toUpperCase()+st.slice(1) : 'Not marked'}">${d}${st ? `<span class="st">${st==='mix'?'MIX':st[0].toUpperCase()}</span>` : ''}</div>`;
+  }
+  document.getElementById('monthView').innerHTML = `
+    <div class="month-grid">${cells}</div>
+    <div class="summary-strip" style="margin-top:16px">
+      <div class="s"><span class="dot p"></span> Present <b style="color:var(--mint)">${p}</b></div>
+      <div class="s"><span class="dot a"></span> Absent <b style="color:var(--rose)">${a}</b></div>
+      <div class="s"><span class="dot l"></span> Leave <b style="color:var(--gold)">${l}</b></div>
+      ${staffId==='__all__' ? `<div class="s"><span style="width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--mint),var(--gold))"></span> Mixed <b>${mix}</b></div>` : ''}
+    </div>`;
+}
+function showMonthFor(staffId){
+  go('attendance');
+  document.getElementById('monthStaffSel').value = staffId;
+  renderMonth();
+  document.getElementById('monthView').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+/* ============================================================
+   BACKUP
+   ============================================================ */
+function renderBackup(){
+  updateMeta();
+  document.getElementById('lastSaved').textContent = localStorage.getItem(LS_KEY) ? fmtDateTime(new Date()) : '—';
+  document.getElementById('backupSize').textContent = (JSON.stringify(DB).length/1024).toFixed(1) + ' KB used';
+}
+function updateMeta(){
+  document.getElementById('metaPatients').textContent = DB.patients.length;
+  document.getElementById('metaStaff').textContent = DB.staff.length;
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(DB, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `clinic-backup-${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Backup downloaded ✓');
+}
+function importData(ev){
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!Array.isArray(d.patients) || !Array.isArray(d.staff) || typeof d.attendance !== 'object'){
+        throw new Error('bad format');
+      }
+      DB = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), d);
+      save(); renderAll(); closeModal();
+      toast(`Imported ${DB.patients.length} patients & ${DB.staff.length} staff ✓`);
+    } catch(e){
+      toast('Invalid backup file', true);
+    }
+  };
+  reader.readAsText(file);
+  ev.target.value = '';
+}
+function resetAll(){
+  if (!confirm('⚠️ Erase ALL patients, staff and attendance from this device? This cannot be undone.')) return;
+  DB = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  localStorage.removeItem(LS_KEY);
+  save(); renderAll();
+  toast('All data erased');
+}
+function loadDemo(){
+  const demoStaff = [
+    { id: uid(), name: 'Dr. Sanjeev Sharma', role: 'Doctor', phone: '+91 98200 12345' },
+    { id: uid(), name: 'Priya Sharma', role: 'Receptionist', phone: '+91 98111 22334' },
+    { id: uid(), name: 'Anita Devi', role: 'Nurse', phone: '+91 98333 44556' },
+    { id: uid(), name: 'Rahul Verma', role: 'Pharmacist', phone: '+91 98444 55667' },
+  ];
+  const demoPatients = [
+    { id: uid(), name: 'Ramesh Kumar', phone: '+91 98765 43210', age: '42', gender: 'Male', address: 'Ward 4, Station Road', notes: 'Allergic to penicillin.', createdAt: Date.now()-86400000*9, visits: [
+      { id: uid(), date: dateOffset(-9), complaint: 'Fever & body ache', diagnosis: 'Viral fever', treatment: 'Paracetamol 3 days + rest', fees: '300' },
+      { id: uid(), date: dateOffset(-2), complaint: 'Follow-up — fever gone', diagnosis: 'Recovered', treatment: 'Continue vitamins', fees: '200' },
+    ]},
+    { id: uid(), name: 'Sunita Devi', phone: '+91 98111 09876', age: '35', gender: 'Female', address: 'Gali No. 2, Gandhi Nagar', notes: '', createdAt: Date.now()-86400000*6, visits: [
+      { id: uid(), date: dateOffset(-6), complaint: 'Migraine since 1 week', diagnosis: 'Tension headache', treatment: 'Migraine tablets + sleep advice', fees: '350' },
+    ]},
+    { id: uid(), name: 'Mohd. Irfan', phone: '+91 99655 44321', age: '28', gender: 'Male', address: 'Market Road', notes: 'Diabetic (Type 2).', createdAt: Date.now()-86400000*4, visits: [
+      { id: uid(), date: dateOffset(-4), complaint: 'Sugar check-up', diagnosis: 'Diabetes controlled', treatment: 'Metformin continue', fees: '250' },
+    ]},
+    { id: uid(), name: 'Kavita Singh', phone: '+91 98222 33445', age: '51', gender: 'Female', address: 'Civil Lines', notes: '', createdAt: Date.now()-86400000*1, visits: [
+      { id: uid(), date: dateOffset(-1), complaint: 'Joint pain in knees', diagnosis: 'Osteoarthritis', treatment: 'Pain relief + physio referral', fees: '400' },
+    ]},
+    { id: uid(), name: 'Arjun Mehta', phone: '+91 90001 12233', age: '19', gender: 'Male', address: 'Hostel Road', notes: '', createdAt: Date.now()-86400000*0, visits: [] },
+  ];
+  // mark a few days of attendance
+  const attendance = {};
+  const mark = (off, arr) => {
+    const iso = dateOffset(off);
+    const day = {};
+    demoStaff.forEach((s,i)=> day[s.id] = arr[i]);
+    attendance[iso] = day;
+  };
+  mark(0, ['present','present','present','present']);
+  mark(-1, ['present','present','absent','present']);
+  mark(-2, ['present','absent','present','leave']);
+  mark(-3, ['present','present','present','absent']);
+
+  DB = Object.assign(JSON.parse(JSON.stringify(DEFAULT_DATA)), { clinic: {name:'My Clinic', doctor:''}, patients: demoPatients, staff: demoStaff, attendance });
+  save(); renderAll();
+  toast('Demo data loaded ✨');
+}
+function dateOffset(n){
+  const d = new Date(); d.setDate(d.getDate()+n);
+  return toISO(d);
+}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+function openModal(){
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('modal').classList.add('on');
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('modal').classList.remove('on');
+}
+document.getElementById('overlay').addEventListener('click', closeModal);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ============================================================
+   RENDER ALL / INIT
+   ============================================================ */
+function renderAll(){
+  document.getElementById('clinicNameFoot').textContent = DB.clinic?.name || 'My Clinic';
+  monthSel();
+  const m = document.getElementById('monthPick');
+  if (!m.value) m.value = todayISO().slice(0,7);
+  renderDashboard(); renderPatients(); renderAttendance(); renderBackup(); renderMonth();
+}
+renderAll();
+</script>
+</body>
+</html>
